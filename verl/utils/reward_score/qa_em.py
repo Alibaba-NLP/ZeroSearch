@@ -16,7 +16,6 @@ import re
 import string
 import random
 from collections import Counter
-import numpy as np
 
 
 def normalize_answer(s):
@@ -84,8 +83,8 @@ def em_check(pred, answer):
     if isinstance(answer, str):
         answer = [answer]
 
-    em_score = np.max([int(normalize_answer(answer[index]) in normalize_answer(pred)) for index in range(len(answer))])
-    f1_score = np.max([f1_score_cal(normalize_answer(pred), normalize_answer(str(answer[index]))) for index in range(len(answer))])
+    em_score = subem_check(pred, answer)
+    f1_score = max((f1_score_cal(pred, str(alias)) for alias in answer), default=0.0)
 
     return em_score, f1_score
 
@@ -96,8 +95,8 @@ def subem_check(prediction, golden_answers):
     normalized_prediction = normalize_answer(prediction)
     score = 0
     for golden_answer in golden_answers:
-        golden_answer = normalize_answer(golden_answer)
-        if golden_answer in normalized_prediction:
+        golden_answer = normalize_answer(str(golden_answer))
+        if golden_answer and golden_answer in normalized_prediction:
             score = 1
             break
     return score
@@ -128,6 +127,8 @@ def compute_score(solution_str, ground_truth, method='strict', format_score=0., 
         score: the score for the correct answer
     """
     answer = extract_solution(solution_str=solution_str)
+    if not answer:
+        return 0, 0
     do_print = random.randint(1, 64) == 1
     
     if do_print:
