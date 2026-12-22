@@ -50,7 +50,12 @@ def pad_dataproto_to_divisor(data: 'DataProto', size_divisor: int):
     assert isinstance(data, DataProto), 'data must be a DataProto'
     if len(data) % size_divisor != 0:
         pad_size = size_divisor - len(data) % size_divisor
-        data_padded = DataProto.concat([data, data[:pad_size]])
+        # A small final batch may need more than one copy to fill all ranks.
+        copies, remainder = divmod(pad_size, len(data))
+        batches = [data] * (copies + 1)
+        if remainder:
+            batches.append(data[:remainder])
+        data_padded = DataProto.concat(batches)
     else:
         pad_size = 0
         data_padded = data
