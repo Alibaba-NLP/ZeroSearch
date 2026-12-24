@@ -500,12 +500,22 @@ class LLMGenerationManager:
         cur_actions, contents = self.postprocess_predictions(predictions)
         next_obs, dones, valid_action, is_search = [], [], [], []
         
-        search_queries = [content for action, content in zip(cur_actions, contents) if action == 'search']
+        if active_mask is None:
+            active_mask = [True] * len(cur_actions)
+        search_rows = [
+            i for i, action in enumerate(cur_actions)
+            if action == 'search' and active_mask[i]
+        ]
         if do_search:
-            search_results = self.batch_search(search_queries, problem, ground_truth, search_mode, gt_threshold)
-            assert len(search_results) == sum([1 for action in cur_actions if action == 'search'])
+            search_results = self.batch_search(
+                [contents[i] for i in search_rows],
+                [problem[i] for i in search_rows],
+                [ground_truth[i] for i in search_rows],
+                search_mode, gt_threshold,
+            )
+            assert len(search_results) == len(search_rows)
         else:
-            search_results = [''] * sum([1 for action in cur_actions if action == 'search'])
+            search_results = [''] * len(search_rows)
 
         for i, (action, active) in enumerate(zip(cur_actions, active_mask)):
             
